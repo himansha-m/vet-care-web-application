@@ -1,0 +1,63 @@
+version: '3.8'  # Specify the version of Docker Compose
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "9191:9191"  # Map port 9191 on the host to port 9191 in the container
+    networks:
+      - app-network
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/mydb?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: my-secret-pw
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: true
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MySQL8Dialect
+
+  frontend:
+    build:
+      context: ./frontend/vetapp
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:3000"  # Map port 3000 on the host to port 3000 in the container
+    networks:
+      - app-network
+    volumes:
+      - ./frontend/vetapp:/app
+    environment:
+      REACT_APP_API_URL: http://host.docker.internal:9191  # Use host.docker.internal to refer to the backend
+
+  db:
+    image: mysql:8.0  # Use MySQL 8.0 image
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: my-secret-pw  # Root password
+      MYSQL_DATABASE: mydb  # Default database name
+      MYSQL_USER: user  # Optional user
+      MYSQL_PASSWORD: userpassword  # Optional user's password
+    volumes:
+      - db_data:/var/lib/mysql  # Persistent data storage
+    networks:
+      - app-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin  # Use phpMyAdmin image
+    restart: always
+    ports:
+      - "8080:80"  # Map port 8080 on the host to port 80 in the container
+    environment:
+      PMA_HOST: db  # Hostname for phpMyAdmin to connect to
+      PMA_USER: user  # Optional user
+      PMA_PASSWORD: userpassword  # Optional user's password
+    networks:
+      - app-network
+
+volumes:
+  db_data:  # Define a volume for MySQL data
+
+networks:
+  app-network:
+    driver: bridge  # Use bridge networking
